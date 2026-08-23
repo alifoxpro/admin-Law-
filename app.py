@@ -1001,7 +1001,9 @@ if "chat_messages" not in st.session_state:
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
 if "geo_verified" not in st.session_state:
-    st.session_state.geo_verified = True  # Direct access mode (no geo check)
+    # Gate is closed until the browser proves the visitor is inside the campus
+    # polygon in data/geo_config.json (or an admin signs in).
+    st.session_state.geo_verified = False
 if "geo_status" not in st.session_state:
     st.session_state.geo_status = "direct"
 if "geo_config" not in st.session_state:
