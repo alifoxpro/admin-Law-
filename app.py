@@ -1001,9 +1001,9 @@ if "chat_messages" not in st.session_state:
 if "analysis_result" not in st.session_state:
     st.session_state.analysis_result = None
 if "geo_verified" not in st.session_state:
-    # Gate is closed until the browser proves the visitor is inside the campus
-    # polygon in data/geo_config.json (or an admin signs in).
-    st.session_state.geo_verified = False
+    # Direct access mode: the platform opens for everyone, no location check.
+    # Set this to False to enforce the campus polygon in data/geo_config.json.
+    st.session_state.geo_verified = True
 if "geo_status" not in st.session_state:
     st.session_state.geo_status = "direct"
 if "geo_config" not in st.session_state:
@@ -1037,11 +1037,6 @@ try:
         st.query_params.clear()
     elif "geo_fail" in qp:
         st.session_state.geo_status = "denied"
-        st.query_params.clear()
-    elif "admin_bypass" in qp:
-        # Emergency bypass for admin only
-        st.session_state.geo_verified = True
-        st.session_state.geo_status = "bypass"
         st.query_params.clear()
     elif "save_config" in qp and st.session_state.admin_logged_in:
         try:
@@ -1266,7 +1261,7 @@ if not st.session_state.geo_verified:
             admin_pwd = get_admin_password()
             if not admin_pwd:
                 st.error("لم يتم ضبط كلمة مرور الادمن. اضفها في ملف .streamlit/secrets.toml")
-            elif pwd == admin_pwd:
+            elif pwd.strip() == admin_pwd:
                 st.session_state.admin_logged_in = True
                 st.session_state.geo_verified = True
                 st.session_state.geo_status = "admin"
@@ -1616,7 +1611,7 @@ def process_file(uploaded_file):
     return {"type": "error", "content": "نوع غير مدعوم. المدعوم: PDF, DOCX, TXT, PNG, JPG"}
 
 # === OpenRouter API ===
-OPENROUTER_TEXT_MODEL = "openai/gpt-oss-120b:free"
+OPENROUTER_TEXT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b:free"
 OPENROUTER_VISION_MODEL = "nvidia/nemotron-nano-12b-v2-vl:free"
 
 def call_openrouter(api_key, system, user_content, use_vision=False):
