@@ -70,8 +70,8 @@
 
 ```bash
 # استنساخ المستودع
-git clone https://github.com/alihusseinfadel/legal-platform.git
-cd legal-platform
+git clone https://github.com/alifoxpro/Administrative-Law-Platform.git
+cd Administrative-Law-Platform
 
 # إنشاء بيئة افتراضية
 python -m venv venv
@@ -83,7 +83,7 @@ pip install -r requirements.txt
 
 # نسخ ملف الأسرار
 cp .streamlit/secrets.toml.example .streamlit/secrets.toml
-# ثم حرر الملف وأدخل مفتاح OpenRouter الخاص بك
+# ثم حرر الملف وأدخل مفتاح OpenRouter وكلمة مرور الادمن
 ```
 
 ### الحصول على مفتاح OpenRouter API (مجاني)
@@ -92,6 +92,17 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml
 3. اذهب إلى [openrouter.ai/keys](https://openrouter.ai/keys)
 4. اضغط "Create Key"
 5. انسخ المفتاح وضعه في `.streamlit/secrets.toml`
+
+### ضبط كلمة مرور الادمن (مطلوب)
+لوحة الادمن محمية بكلمة مرور تُقرأ من ملف الأسرار وليس من الشيفرة. أضف في `.streamlit/secrets.toml`:
+
+```toml
+admin_password = "كلمة_مرور_قوية"
+```
+
+بديلاً، يمكن ضبط متغير البيئة `ADMIN_PASSWORD`.
+
+> إذا لم تُضبط أي منهما، يُعطل دخول الادمن بالكامل — لا توجد كلمة مرور افتراضية.
 
 ## 💻 الاستخدام
 
@@ -113,7 +124,7 @@ streamlit run app.py
 ## 📂 هيكل المشروع
 
 ```
-legal-platform/
+Administrative-Law-Platform/
 ├── app.py                    # التطبيق الرئيسي
 ├── requirements.txt          # المكتبات المطلوبة
 ├── diyala_full_seal.png      # شعار جامعة ديالى
@@ -131,7 +142,8 @@ legal-platform/
 
 - لا يتم حفظ أي بيانات شخصية
 - جميع المحادثات تُخزّن محلياً فقط
-- مفتاح API محمي في ملف `secrets.toml` غير مرفوع
+- مفتاح API وكلمة مرور الادمن محميان في ملف `secrets.toml` غير المرفوع
+- لا توجد أي كلمة مرور مكتوبة داخل الشيفرة
 - كل الاتصالات عبر HTTPS
 
 ## ⚠️ تنبيه
