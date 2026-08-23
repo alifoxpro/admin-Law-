@@ -854,8 +854,30 @@ UOD_BUILDINGS = [
 DEFAULT_GEO_CONFIG = {
     "markers": [],
     "polygon": [],  # List of [lat, lon] points forming the allowed polygon
-    "admin_password": "admin123"
 }
+
+def get_admin_password():
+    """Admin password source of truth: secrets.toml, then ADMIN_PASSWORD env var.
+
+    Falls back to a password stored in an older geo_config.json so existing
+    installs keep working. Returns "" when nothing is configured, which
+    disables admin login entirely (there is no default password).
+    """
+    try:
+        if hasattr(st, 'secrets') and "admin_password" in st.secrets:
+            pwd = str(st.secrets["admin_password"]).strip()
+            if pwd:
+                return pwd
+    except Exception:
+        pass
+    pwd = os.environ.get("ADMIN_PASSWORD", "").strip()
+    if pwd:
+        return pwd
+    # Legacy: password previously saved into geo_config.json
+    try:
+        return str(st.session_state.geo_config.get("admin_password", "")).strip()
+    except Exception:
+        return ""
 
 def load_data():
     if os.path.exists(DATA_FILE):
@@ -1024,8 +1046,10 @@ try:
             import urllib.parse
             cfg_json = urllib.parse.unquote(qp["save_config"])
             new_cfg = json.loads(cfg_json)
-            # Preserve admin password
-            new_cfg["admin_password"] = st.session_state.geo_config.get("admin_password", "admin123")
+            # Preserve any legacy admin password stored in the config file
+            legacy_pwd = st.session_state.geo_config.get("admin_password")
+            if legacy_pwd:
+                new_cfg["admin_password"] = legacy_pwd
             st.session_state.geo_config = new_cfg
             save_geo_config(new_cfg)
         except Exception as e:
@@ -1237,7 +1261,10 @@ if not st.session_state.geo_verified:
     with st.expander("دخول الادمن"):
         pwd = st.text_input("كلمة المرور", type="password", key="admin_pwd_gate")
         if st.button("دخول", key="admin_btn_gate"):
-            if pwd == st.session_state.geo_config.get("admin_password", "admin123"):
+            admin_pwd = get_admin_password()
+            if not admin_pwd:
+                st.error("لم يتم ضبط كلمة مرور الادمن. اضفها في ملف .streamlit/secrets.toml")
+            elif pwd == admin_pwd:
                 st.session_state.admin_logged_in = True
                 st.session_state.geo_verified = True
                 st.session_state.geo_status = "admin"
@@ -3233,14 +3260,12 @@ map.on('click', function(e) {
     # --- Tab 4: Settings ---
     with admin_tab4:
         st.markdown("### اعدادات الادمن")
-        new_pwd = st.text_input("كلمة مرور جديدة", type="password")
-        if st.button("تحديث كلمة المرور"):
-            if new_pwd:
-                st.session_state.geo_config["admin_password"] = new_pwd
-                save_geo_config(st.session_state.geo_config)
-                st.success("تم تحديث كلمة المرور")
-            else:
-                st.error("يرجى ادخال كلمة مرور")
+        st.info("كلمة مرور الادمن تُقرأ من ملف الاسرار ولا تُحفظ داخل التطبيق.")
+        st.markdown(
+            "لتغييرها: حرّر ملف `.streamlit/secrets.toml` وعدّل قيمة "
+            "`admin_password` ثم اعد تشغيل التطبيق. "
+            "بديلاً، يمكن ضبط متغير البيئة `ADMIN_PASSWORD`."
+        )
 
         st.markdown("---")
         st.markdown("### معلومات النظام")
